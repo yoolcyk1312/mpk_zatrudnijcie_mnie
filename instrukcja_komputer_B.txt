@@ -1,0 +1,160 @@
+INSTRUKCJA URUCHOMIENIA — KOMPUTER B (fragment 1 i słownik referencyjny)
+=======================================================================
+
+Wymagania: Windows 10/11 x64, PowerShell, Docker Desktop z kontenerami Linux
+i WSL 2, Tailscale, dostęp do sieci przy pierwszym pobraniu obrazu Oracle.
+Nie uruchamiaj `docker compose down -v`, `docker volume rm` ani poleceń
+resetujących bazę. Baza B ma osobny trwały wolumen Dockera.
+
+1. Przygotowanie
+W PowerShellu administratora wykonaj (jeśli WSL jest już skonfigurowany,
+możesz pominąć instalację WSL i restart):
+
+wsl --install --no-distribution
+
+Po restarcie ponownie otwórz PowerShell administratora:
+
+wsl --update
+winget install --exact --id Docker.DockerDesktop --accept-package-agreements --accept-source-agreements
+winget install --exact --id Tailscale.Tailscale --accept-package-agreements --accept-source-agreements
+
+Uruchom Docker Desktop z menu Start, włącz silnik WSL 2/Linux containers,
+poczekaj na gotowość i zaloguj się do tej samej tailnet co komputer A.
+Umieść kopię całego folderu projektu w C:\MPK (albo
+zapisz swoją ścieżkę). Nie kopiuj .env z A. Zachowaj lokalny .env B przy
+ponownym uruchomieniu, bo zawiera ustawienia do jego wolumenu. Jeśli wolumen
+Oracle B już istnieje, a .env brakuje, najpierw odtwórz prywatną kopię
+ustawień dla B; start.ps1 celowo blokuje start takiego wolumenu bez .env.
+
+Otwórz PowerShell w folderze projektu:
+
+Set-Location -LiteralPath 'C:\MPK'
+docker info --format '{{.OSType}}'
+docker compose version
+& "$env:ProgramFiles\Tailscale\tailscale.exe" up
+& "$env:ProgramFiles\Tailscale\tailscale.exe" ip -4
+
+Pierwsze polecenie powinno zwrócić `linux`. Zapisz adres Tailscale B
+(100.x.x.x) i przekaż go osobie na A.
+
+2. Uruchom Oracle B
+W PowerShellu w folderze projektu:
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Rola B
+
+Przy pierwszym uruchomieniu ustaw własne hasło SYSTEM (12–30 znaków,
+małe i wielkie litery oraz cyfry). Zachowaj je bezpiecznie i przekaż A
+prywatnie, gdy poprosi. Poczekaj na `Oracle B gotowy`. Skrypt wiąże port
+1521 z adresem Tailscale B. Na późniejsze starty używaj tego samego folderu
+i .env, aby zachować wolumen.
+
+3. Ogranicz dostęp do Oracle B do A
+Odbierz adres Tailscale A. Uruchom PowerShell jako administrator na B,
+podaj adres A:
+
+$ipA = [ipaddress](Read-Host 'Adres Tailscale komputera A')
+$ipB = (& "$env:ProgramFiles\Tailscale\tailscale.exe" ip -4 | Select-Object -First 1).Trim()
+if ($ipA.IPAddressToString -notmatch '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3}$') { throw 'Nieprawidłowy adres Tailscale A' }
+if ($ipB -notmatch '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3}$') { throw 'Nie wykryto adresu Tailscale B' }
+$rule = Get-NetFirewallRule -Name 'MPK-Oracle-B-1521' -ErrorAction SilentlyContinue
+if ($rule) {
+    $rule | Get-NetFirewallAddressFilter | Set-NetFirewallAddressFilter -LocalAddress $ipB -RemoteAddress $ipA.IPAddressToString
+    $rule | Enable-NetFirewallRule
+} else {
+    New-NetFirewallRule -Name 'MPK-Oracle-B-1521' -DisplayName 'MPK Oracle tylko z komputera A' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 1521 -LocalAddress $ipB -RemoteAddress $ipA.IPAddressToString -Profile Any
+}
+
+Pozostaw Tailscale i Docker Desktop uruchomione. Przekaż A: adres Tailscale
+B i hasło SYSTEM B. Nie przekazuj ani nie zapisuj hasła w pliku projektu.
+
+4. Co konfiguruje A
+Osoba na A uruchomi `python -m mpk init --host-b <adres-B>`. Na B powstaną
+MPK_OWNER, MPK_LINK_READER i pusty schemat lustrzany MPK_REPLICA_A.
+Po imporcie A utworzy GoldenGate pipeline MPK_A_DO_B, który stale replikuje
+tabele źródłowe MPK_OWNER z A do MPK_REPLICA_A na B. B pozostaje właścicielem
+fragmentu 1; schemat MPK_REPLICA_A jest wyłącznie kopią danych właściciela A.
+B nie uruchamia aplikacji ani nie importuje samodzielnie GTFS. Nie uruchamiaj
+dwóch importerów naraz.
+
+5. Sprawdzenie z B
+Po ukończeniu importu przez A sprawdź z A, że B odpowiada:
+
+Test-NetConnection -ComputerName (Read-Host 'Adres Tailscale B') -Port 1521
+
+Wynik `TcpTestSucceeded: True` potwierdza tylko połączenie TCP, a nie
+replikację. Rozproszenie potwierdza dopiero `python -m mpk verify` wykonane
+na A; pokaże rozłączne liczniki, sumę wierszy GTFS i porównanie kopii
+słowników. Dodatkowo połącz SQL Developer do `B:1521/FREEPDB1` użytkownikiem
+MPK_OWNER i wykonaj:
+
+SELECT node_no,sha256,source_name FROM mpk_nodes;
+SELECT COUNT(*) AS routes_on_B FROM routes;
+SELECT COUNT(*) AS trips_on_B FROM trips;
+SELECT COUNT(*) AS stop_times_on_B FROM stop_times;
+SELECT COUNT(*) AS stops_on_B FROM stops;
+SELECT COUNT(*) AS service_days_on_B FROM service_days;
+
+Oczekiwany node_no na B: 1. Dane słowników STOPS/SERVICE_DAYS są pełną
+kopią B i A; routes/trips/stop_times to fragment B. Adres hosta należy
+zastąpić bieżącym adresem Tailscale B w ustawieniach połączenia SQL Developer.
+
+Po ukończeniu GoldenGate setup osoba na A ma też uruchomić pipeline
+MPK_B_DO_A. On replikuje wszystkie 11 tabel z MPK_OWNER na B do
+MPK_REPLICA_B na A. To jest niezależne od fragmentacji i od DB Link.
+Oba pipeline’y działają asynchronicznie; nie edytuj ręcznie tabel w
+MPK_REPLICA_A ani MPK_REPLICA_B.
+
+Po starcie obu pipeline'ów osoba na A uruchamia również:
+
+    .\.venv\Scripts\python.exe -m mpk replication-probe --host-b $b
+
+Polecenie wstawia, aktualizuje (zmienia klucz) i usuwa unikalny rekord
+wyłącznie w tabeli technicznej MPK_TX_PROBE na obu właścicielach, czekając
+na każdą zmianę w obu lustrach. Nie modyfikuje rekordów GTFS ani GPS.
+Po utracie łącza: przywróć Tailscale, Docker i Oracle, sprawdź w konsoli
+GoldenGate, że istniejące potoki wznowiły się i mają Running; jeśli są
+Stopped, wznowij je bez ponownego initial load. Po spadku lag osoba na A
+ponawia probe i `python -m mpk verify-replication`. Nie czyść wolumenów.
+
+6. GPS (opcjonalnie)
+Zapis archiwalnej próbki GPS na B uruchamia osoba na A poleceniem
+`python -m mpk gps-save --host-b <adres-B>`. Kolejne próbki są unikalne
+według (vehicle_id, observed_utc); duplikaty są ignorowane przez klucz
+główny. B przechowuje tabelę MPK_VEHICLE_POS, A odczytuje ją przez DB link.
+
+7. Kolejne uruchomienia / zatrzymanie
+Po uruchomieniu Windows uruchom Tailscale i Docker Desktop, następnie:
+
+Set-Location -LiteralPath 'C:\MPK'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Rola B
+
+Zatrzymanie Oracle B (bez usuwania danych):
+
+docker compose -p mpk_od_zera_b stop
+
+Logi startu:
+
+docker compose -p mpk_od_zera_b logs --tail 60 oracle
+
+ARCHITEKTURA I OBSŁUGA AWARII
+B jest osobną instancją Oracle Database Free 23ai w Dockerze; utrzymuje
+fragment GTFS 1, dane źródłowe słowników i GPS oraz lustrzaną kopię danych A
+w MPK_REPLICA_A. Właścicielem fragmentu 0 jest A, fragmentu 1 — B.
+Podział pozostaje CRC32(UTF-8(route_id)) modulo 2; kurs dziedziczy węzeł
+linii, a postoje węzeł kursu. Klucze główne wraz z podziałem gwarantują
+rozłączność właścicielskich fragmentów. A scala je w widokach przez DB Link
+MPK_B i UNION ALL.
+
+Replikacja jest osobnym mechanizmem Oracle GoldenGate Free 23.3 (Oracle
+dopuszcza 23ai Free, limit 20 GB na bazę): MPK_OWNER na B replikuje wszystkie
+11 tabel do MPK_REPLICA_B na A, a MPK_OWNER na A do MPK_REPLICA_A na B.
+To dwie jednokierunkowe strugi do odrębnych schematów lustrzanych, nie
+replikacja do schematów właścicielskich. Nie ma konfliktów ani pętli zmian,
+bo repliki nie są źródłami ani celami zapisu aplikacji. GoldenGate wykonuje
+initial load, a potem ciągły capture/apply zmian z redo; checkpointy i pliki
+trail są w trwałym wolumenie. Po przerwie pipeline odtwarza zaległe zmiany;
+jeśli pozostaje zatrzymany, uruchom go w konsoli, nie kasując wolumenu.
+Na A wykonaj `python -m mpk verify-replication`; wymagane są `missing=0`
+i `extra=0` dla każdej tabeli w obu kierunkach. Widok statusu w konsoli
+GoldenGate pokazuje stan pipeline'ów i opóźnienie. Replikacja jest
+asynchroniczna, więc tuż po zapisie może wystąpić krótki lag.

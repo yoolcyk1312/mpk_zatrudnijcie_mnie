@@ -1,0 +1,189 @@
+WYMAGANIA I STATUS WERYFIKACJI
+Projekt: rozproszona baza danych MPK Wrocław
+Przedmiot: rozproszone i obiektowe bazy danych
+Autorzy: Julia Budziszewska i Stanisław Krupa
+
+ŹRÓDŁA I ZAKRES
+Treść kryteriów odczytano z dostarczonego wymagania_robd_mpk.txt, które
+wskazuje źródło robd_ocenianie_2026.pdf (s. 1–2, części A–C).
+Nie uzyskano niezależnego odczytu stron PDF. Konspekt DOCX odczytano
+z dostarczonego pliku. Raport: raport/main.tex. Instrukcje wdrożenia:
+instrukcja_komputer_A.txt i instrukcja_komputer_B.txt.
+
+KRYTERIA FORMALNE PROWADZĄCEGO
+PDF s. 1, część A: praktyczny przykład z co najmniej dwiema instancjami,
+każda zarządzana przez osobny serwer bazodanowy. Projekt: compose.yaml,
+start.ps1, dwa komputery; kontrola: uruchomienie na A i B i demonstracja.
+Status: implementacja i konfiguracja są; prezentacja fizyczna niepotwierdzona.
+PDF s. 1, część A: Oracle lub MS SQL Enterprise. Projekt używa Oracle Free.
+Kontrola: logowanie do FREEPDB1 na obu instancjach. Status: niewykonane.
+PDF s. 1, część A: bez aplikacji dostępowej niższy maksymalny wynik;
+z aplikacją wskazany limit 4,75. Projekt: mpk/web.py. Kontrola:
+uruchomienie panelu i przejście ścieżki użytkownika. Status: runtime pending.
+PDF s. 1, część A: liczba mechanizmów rozpraszania i merytoryka raportu.
+Projekt: fragmentacja, DB Link, GoldenGate, raport/main.tex. Kontrola:
+mpk verify oraz verify-replication. Status: testy dwuwęzłowe pending.
+PDF s. 1, część A: heterogeniczność daje +0,5. Oracle na A i B jest
+homogeniczne; heterogeniczność to premia, nie wymóg.
+PDF s. 1, część A: terminy, bonus za wcześniejsze oddanie, obniżki za
+spóźnienie i warunki usprawiedliwienia. To kryterium organizacyjne, którego
+nie da się ocenić z repozytorium.
+PDF s. 1, część A: deklaracja tematu/grupy i termin konspektu. Konspekt
+zawiera temat i autorów; termin deklaracji/prezentacji trzeba potwierdzić
+z prowadzącym.
+PDF s. 1, część C: zadanie rozproszone i obiektowe oceniane osobno, ocena
+ważona (5 × rozproszone + 2 × obiektowe) / 7. Projekt: SQL typ obiektowy
+MPK_STOP_T, widok MPK_STOP_OBJECTS oraz funkcje rozproszone. Kontrola:
+uruchomić DDL i pokazać oba elementy. Status runtime pending; obiektowość
+jest węższa niż rozproszona część projektu.
+PDF s. 2, część B: osiem części sprawozdania (tytuł, cel, funkcje,
+założenia, implementacja bazy, aplikacja, wyniki/wnioski, literatura).
+Projekt: raport/main.tex. Status: opisane, lecz wyniki pomiarów i testów
+pozostają jawnie oczekujące.
+PDF s. 2, część B: dołączyć kod SQL tworzenia bazy i mechanizmów
+rozproszenia, wskazać pełne pliki i objaśnić fragmenty. Projekt: sql/*.sql
+i dodatek raportu. Status: skrypty są; wykonanie oczekuje.
+
+WYMAGANIA PROJEKTOWE
+1. Dwa niezależne Oracle Free, wolumeny i łącze A->B.
+   Implementacja: compose.yaml, start.ps1, mpk/oracle.py,
+   sql/02_lacze.sql. Kontrola: uruchomić start.ps1 osobno na A i B,
+   potem na A: python -m mpk init --host-b <adres-B>; sprawdzić
+   docker compose -p mpk_od_zera_a ps, analogicznie dla B, port 1521
+   przez Test-NetConnection oraz SELECT z mpk_owner.feed_info@mpk_b.
+   Status w tej sesji: do wykonania na dwóch hostach; VM nie jest
+   automatycznie konfigurowana przez repozytorium.
+2. Fragmentacja pozioma i zapytania globalne.
+   Implementacja: mpk/feed.py (CRC32 UTF-8 route_id modulo 2),
+   mpk/oracle.py, sql/03_widoki.sql, sql/07_weryfikacja.sql,
+   sql/09_przyklad_globalny.sql. ROUTES klucz route_id; TRIPS klucz
+   trip_id dziedziczy route_id; STOP_TIMES klucz (trip_id, stop_sequence)
+   dziedziczy lokalizację kursu. Kopie MPK_REPLICA_* nie są fragmentami.
+   Sprawdzenie: python -m mpk verify oraz SQL z 07_weryfikacja.sql.
+   Rzeczywista kontrola A/B: oczekuje na dostęp do obu baz.
+3. CDC / replikacja.
+   Implementacja: compose.goldengate.yaml, mpk/oracle.py,
+   sql/08_replica_schema.sql, instrukcje A/B. Kierunki:
+   MPK_OWNER A -> MPK_REPLICA_A B; MPK_OWNER B -> MPK_REPLICA_B A.
+   GoldenGate Extract/Replicat i checkpointy/trails (nie własny journal
+   ani znacznik CDC aplikacji) mają być utworzone w konsoli GoldenGate.
+   Synchronizacja jest ciągła po commitach; odbiorcze schematy są osobne.
+   Sprawdzenie: uruchomić oba pipeline'y, następnie verify-replication
+   i replication-probe. Pipeline'y oraz catch-up po awarii nie zostały
+   potwierdzone w tej sesji.
+4. Rzeczywiste GTFS i historia.
+   Implementacja: mpk/source.py, mpk/gtfs.py, mpk/feed.py,
+   mpk/history.py, sql/06_historia.sql. W paczce źródłowej są migawki
+   Wrocławia z 2025-11-24 i 2026-02-02. Sprawdzenie: zaimportować oba
+   ZIP-y przez mpk import, potem odczytać /historia. Ponowny import tego
+   samego ZIP-u należy sprawdzić na bazach; nie dopisywać fikcyjnych
+   obserwacji. Runtime w tej sesji niepotwierdzony.
+5. Panel.
+   Implementacja: mpk/web.py, mpk/explore.py, mpk/history.py,
+   mpk/vehicles.py. Test manualny na A: python -m mpk web, następnie
+   python test_panel.py w drugim terminalu. Obejmuje strony, ale nie
+   pełny scenariusz ręcznego wyszukiwania, logowania błędnym hasłem ani
+   awarii; wymaga działających baz i danych.
+6. Testy i pomiary.
+   Testy Oracle, sieci, CDC i awarii wymagają infrastruktury A/B.
+   Pomiary: mpk/experiments.py; 2 rozgrzewki, 10 prób; surowe CSV i
+   podsumowanie zapisuje mpk experiment --host-b <adres-B> do wyniki/.
+   W tej sesji pomiary nie zostały wykonane. Nie używać historycznych
+   wyników jako nowych. Prawidłowe komendy CLI sprawdzić przez
+   python -m mpk --help.
+7. Instalacja.
+   start.ps1 i instrukcje A/B istnieją; szczegółową procedurę Windows
+   należy wykonać na obu komputerach. Projekt nie dostarcza konfiguracji
+   maszyn wirtualnych. Nie wolno umieszczać sekretów ani zaproszeń
+   tailnet w archiwum.
+8. Raport i paczka.
+   Raport źródłowy: raport/main.tex; diagram: raport/model.pdf.
+   Wypełnione \\wpisz pola i pomiary wymagają rzeczywistych danych
+   z uruchomień A/B. Nie zastępuj ich symulowanymi wynikami. Kompilacja
+   wymaga LaTeX (latexmk/pdflatex lub LuaLaTeX) i powinna zostać
+   sprawdzona przed oddaniem.
+
+ROZSZERZENIA PROJEKTU (NIE POTWIERDZONE JAKO KRYTERIA PROWADZĄCEGO)
+Mapa i geometrie GTFS, analiza sieci i połączeń, archiwum GPS z publicznego
+źródła, historia rozkładu oraz eksport XLSX. Ich obecność w kodzie nie
+zastępuje testów na bazach ani wymagań formalnych przedmiotu.
+
+POLECENIA DEMONSTRACYJNE (KOMPUTER A, PO STARTACH A/B)
+1. Test TCP do B:
+   Test-NetConnection -ComputerName <adres-B> -Port 1521
+2. Inicjalizacja łącza i schematów:
+   .\.venv\Scripts\python.exe -m mpk init --host-b <adres-B>
+3. Import dwóch dostarczonych wydań:
+   .\.venv\Scripts\python.exe -m mpk import --host-b <adres-B> .\dane\Wroclaw_2025-11-24.zip .\dane\Wroclaw_2026-02-02.zip
+4. Fragmentacja i widoki:
+   .\.venv\Scripts\python.exe -m mpk verify
+5. Globalne odjazdy: połącz SQL Developer do A jako MPK_OWNER i uruchom
+   sql/09_przyklad_globalny.sql; wprowadź stop_id oraz service_date
+   (YYYY-MM-DD) z aktywnego rozkładu. Wynik pokazuje NODE_NO źródła.
+6. CDC: utwórz i uruchom pipeline'y opisane w instrukcji A, potem:
+   .\.venv\Scripts\python.exe -m mpk verify-replication
+   .\.venv\Scripts\python.exe -m mpk replication-probe --host-b <adres-B>
+7. Panel:
+   .\.venv\Scripts\python.exe -m mpk web
+   W drugim PowerShell:
+   .\.venv\Scripts\python.exe .\test_panel.py
+8. Pomiary (tworzy nowy katalog wyników):
+   .\.venv\Scripts\python.exe -m mpk experiment --host-b <adres-B>
+
+UZUPEŁNIENIE PO ODCZYCIE WYMAGANIA_ROBD_MPK.TXT I KONSPEKTU DOCX
+Wymagania_robd_mpk.txt identyfikuje źródłowy PDF robd_ocenianie_2026.pdf,
+strony 1–2, części A–C. Treść konspektu pochodzi z dostarczonego DOCX.
+Tekstowe zestawienie wymagań zawiera także brief projektowy; formalne kryteria
+poniżej oddzielono od własnych rozszerzeń projektu.
+
+KRYTERIA PROWADZĄCEGO — STRONY PDF WSKAZANE W PLIKU WYMAGAŃ
+Kryterium | Strona | Element projektu | Sposób sprawdzenia | Wynik obecny
+Praktyczny przykład, min. 2 instancje zarządzane przez osobne serwery DB | 1, A | compose.yaml, start.ps1, dwa komputery | uruchomić Oracle A/B; potwierdzić logowanie SQL | kod i konfiguracja są; prezentacja na 2 fizycznych komputerach niepotwierdzona
+Oracle lub MS SQL Enterprise | 1, A | obraz Oracle Database Free w compose.yaml | docker compose ps, połączenie do FREEPDB1 | Oracle wybrano; runtime niepotwierdzony
+Aplikacja dostępowa; jej brak ogranicza maksimum | 1, A | mpk/web.py, test_panel.py | uruchomić mpk web i przejść scenariusz panelu | implementacja jest; test runtime oczekuje
+Mechanizmy rozpraszania oraz merytoryczne sprawozdanie | 1, A | mpk/feed.py, sql/02_lacze.sql, sql/03_widoki.sql, GoldenGate, raport/main.tex | mpk verify, verify-replication, inspekcja raportu | kod istnieje; testy dwuwęzłowe oczekują
+Heterogeniczność jako premia +0,5, nie warunek | 1, A | Oracle na obu węzłach | sprawdzić silniki A/B | projekt homogeniczny; premia nie jest realizowana
+Termin oddania i premia/obniżka | 1, A | poza repozytorium | porównać datę oddania i tryb TN/TP z harmonogramem | nie do ustalenia z kodu
+Deklaracja tematu/grupy i termin konspektu | 1, A | konspekt DOCX zawiera temat i autorów | potwierdzić z prowadzącym termin deklaracji/prezentacji | konspekt istnieje; termin nie do potwierdzenia repozytorium
+Osobne oceny zadania rozproszonego i obiektowego; wzór ważenia 5:2 | 1, C | rozproszenie: fragmenty/DB Link/CDC; obiektowość: sql/02_odjazdy_lokalne.sql i typy/widok w sql/01_model.sql | uruchomić skrypty i pokazać oba aspekty | obiektowa część jest ograniczona; praktyczny test Oracle oczekuje
+Sprawozdanie — 8 wymaganych części: tytuł, cel, funkcje, założenia, implementacja bazy, aplikacja, wyniki/wnioski, literatura | 2, B | raport/main.tex | kontrola sekcji i skompilowanego PDF | większość treści jest; sekcja pomiarów i wniosków została oznaczona jako oczekująca na dane
+SQL tworzący bazę i stosujący rozproszenie wraz z wyjaśnieniem | 2, B | sql/01_model.sql do sql/09_przyklad_globalny.sql; dodatek raportu | SQL Developer na A; sprawdzić wyniki | skrypty są; query runtime oczekuje
+
+WYMAGANIA PROJEKTOWE Z BRIEFU — TO NIE SĄ ODRĘBNE PUNKTY FORMALNE PROWADZĄCEGO
+Dwa węzły / DB link: compose.yaml, mpk/oracle.py, mpk init i mpk verify.
+Fragmentacja: CRC32(UTF-8(route_id)) modulo 2; ROUTES.route_id,
+TRIPS.trip_id (dziedziczy route_id), STOP_TIMES(trip_id,stop_sequence).
+Repliki MPK_REPLICA_A/B nie są fragmentami właścicielskimi.
+Globalny rozkład: mpk_departures w sql/03_widoki.sql i demonstracja
+sql/09_przyklad_globalny.sql.
+CDC: GoldenGate Extract/Replicat, redo, trails/checkpointy; konfiguracja
+pipeline jest ręczna. To nie jest aplikacyjny journal CDC.
+Awaria: osobne kroki w wyniki/testy_*/awaria_B_kroki.txt; test ręczny.
+Dane: dostarczone GTFS 2025-11-24 i 2026-02-02; ich rzeczywiste wartości
+należy odczytać z zaimportowanej bazy, nie wpisywać wartości przewidywanych.
+
+ROZSZERZENIA WŁASNE
+Mapa/Leaflet/shapes, historia rozkładów, GPS, analiza połączeń i XLSX są
+dodatkowymi funkcjami; nie należy przypisywać im formalnych punktów bez
+potwierdzenia w kryteriach prowadzącego.
+
+TESTY W TYM ŚRODOWISKU
+Sesja działa lokalnie na Windows/PowerShell. Get-Command nie znajduje py,
+python, docker, pdflatex, xelatex, lualatex, latexmk ani soffice. Znaleziono
+wyłącznie wsl.exe, ale WSL odrzuca zapytanie o stan/listę dystrybucji kodem
+WSL/E_ACCESSDENIED. Lokalizacja Pythona z konfiguracji .venv wskazuje na
+brakujący interpreter bazowy. Nie znaleziono Docker Desktop executable/service.
+Skrypt uruchom_testy.ps1 składniowo parsuje się poprawnie. Nie uruchomiono
+Oracle, panelu, pomiarów ani kompilacji PDF.
+
+RZECZYWISTY WYNIK LOKALNEGO URUCHOMIENIA SKRYPTU (2026-12-11 20:50 +01:00)
+Polecenie: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\uruchom_testy.ps1 -HostB 127.0.0.1
+Wyniki: wyniki/testy_20261211_205046/.
+Skrypt PowerShell: parser bez błędów; wykonanie zwróciło exit code 0.
+Dwa ZIP-y GTFS: znaleziono nazwy wymaganych plików CSV i co najmniej jeden
+plik kalendarza; jest to kontrola struktury ZIP, nie walidacja zawartości CSV.
+Python: test pominięty, nie znaleziono działającego interpretera.
+Docker: test pominięty, polecenie docker nie jest dostępne w PATH.
+Oracle A/B, DB link, fragmentacja, global SQL, CDC, panel, historia i pomiary:
+pominięte. Powód: brak uruchamialnego Pythona/zależności oraz brak Docker/Oracle.
+W tym przebiegu nie podawano ani nie zapisywano haseł; brak testów logowania.

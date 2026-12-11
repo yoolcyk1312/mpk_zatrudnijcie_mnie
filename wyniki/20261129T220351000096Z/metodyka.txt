@@ -1,0 +1,9 @@
+Uruchomienie UTC: 2026-11-29T22:03:51+00:00
+Adres węzła B: 100.119.20.4
+Migawka A/B: 96ea05d640b11f85be8da61f7a4dbacd179f008f4acfce39a4ba3cfa7369cfaf
+Źródło danych: Wroclaw_2026-02-02.zip
+Zakres: odczyt replikowanej tabeli STOPS na A lokalnie i na B przez database link MPK_B oraz zapytanie widoku odjazdów MPK_DEPARTURES.
+Test TOP_N pobiera uporządkowane pierwsze 10, 100 lub 1000 wierszy; COUNT_ALL zlicza całą tabelę; DISTRIBUTED_DEPARTURES mierzy do 200 odjazdów z przystanku wspólnego dla obu fragmentów.
+Na każdy wariant przypada 2 rozgrzewka i 10 mierzonych prób; kolejność A/B jest przeplatana.
+Czas obejmuje wykonanie zapytania i pobranie wyniku przez klienta. CSV wydajnosc_surowe.csv zachowuje każdą próbę; wydajnosc_podsumowanie.csv podaje medianę, średnią, minimum, maksimum i odchylenie standardowe.
+Pliki transakcje.csv i replikacja.csv są kontrolami poprawności, nie pomiarami szybkości ani skalowalności.

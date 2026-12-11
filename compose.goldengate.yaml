@@ -1,0 +1,23 @@
+# Opcjonalne wdrożenie komponentów sterujących i przechwytujących GoldenGate Free.
+# Używaj tej nakładki wyłącznie na A; bazowy projekt Compose Oracle i jego wolumeny pozostają bez zmian.
+services:
+  goldengate:
+    image: container-registry.oracle.com/goldengate/goldengate-free:23.3.0.0-oracle
+    restart: unless-stopped
+    depends_on:
+      oracle:
+        condition: service_healthy
+    environment:
+      OGG_ADMIN: oggadmin
+      OGG_ADMIN_PWD: ${OGG_ADMIN_PWD:?Ustaw OGG_ADMIN_PWD w bieżącej sesji PowerShell}
+      OGG_DEPLOYMENT: MPK
+    ports:
+      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8443:443"
+    volumes:
+      - goldengate-data:/u02
+      - goldengate-temp:/u03
+
+volumes:
+  goldengate-data:
+  goldengate-temp:

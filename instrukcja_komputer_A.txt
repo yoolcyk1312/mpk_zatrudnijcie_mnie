@@ -1,0 +1,219 @@
+INSTRUKCJA URUCHOMIENIA — KOMPUTER A (węzeł aplikacyjny i fragment 0)
+=====================================================================
+
+Wymagania: Windows 10/11 x64, PowerShell, Docker Desktop z kontenerami Linux
+i WSL 2, Tailscale, Python 3.12. Internet jest potrzebny do pobrania obrazu
+Oracle, pakietów Python i bieżących danych GPS/GTFS. Nie uruchamiaj poleceń
+„down”, „down -v”, „volume rm” ani resetujących bazę.
+
+1. Przygotowanie
+W PowerShellu administratora wykonaj (jeśli WSL jest już skonfigurowany,
+możesz pominąć instalację WSL i restart):
+
+wsl --install --no-distribution
+
+Po restarcie ponownie otwórz PowerShell administratora:
+
+wsl --update
+winget install --exact --id Docker.DockerDesktop --accept-package-agreements --accept-source-agreements
+winget install --exact --id Tailscale.Tailscale --accept-package-agreements --accept-source-agreements
+winget install --exact --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
+
+Uruchom Docker Desktop z menu Start, włącz silnik WSL 2/Linux containers,
+poczekaj na gotowość i zaloguj oba komputery do tej samej sieci Tailscale.
+Na A i B umieść kopię całego folderu projektu w tej samej ścieżce, np.
+C:\MPK. Nie kopiuj pliku .env z innego komputera. Zachowaj lokalny .env,
+jeśli już istnieje i należy do tej bazy. Jeśli na tym komputerze jest już
+wolumen Oracle projektu, a lokalnego .env brakuje, przed startem odtwórz
+własną kopię .env z bezpiecznego miejsca (start.ps1 blokuje start przy
+istniejącym wolumenie bez jego konfiguracji). Nie umieszczaj .env ani haseł
+w ZIP ani nie przenoś konfiguracji A na B.
+
+Otwórz PowerShell w folderze projektu (zmień ścieżkę, jeśli jest inna):
+
+Set-Location -LiteralPath 'C:\MPK'
+docker info --format '{{.OSType}}'
+docker compose version
+& "$env:ProgramFiles\Tailscale\tailscale.exe" up
+& "$env:ProgramFiles\Tailscale\tailscale.exe" ip -4
+
+Pierwsze polecenie ma zwrócić „linux”. Dokończ logowanie Tailscale w
+przeglądarce. Zanotuj adres 100.x.x.x komputera A.
+
+2. Uruchom Oracle A
+W tym samym folderze:
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Rola A
+
+Przy pierwszym uruchomieniu ustaw własne hasło SYSTEM (12–30 znaków,
+litery obu wielkości i cyfry). Nie zmieniaj istniejącego .env, jeśli ta
+instancja zawiera potrzebne dane. Poczekaj na „Oracle A gotowy”. Kontener
+nasłuchuje lokalnie na 127.0.0.1:1521; A ma rolę fragmentu 0.
+
+3. Wpuść wyłącznie A przez zaporę na B
+Poproś osobę na B o jej adres Tailscale i w PowerShellu administratora na A:
+
+$ipB = (Read-Host 'Adres Tailscale komputera B').Trim()
+if ($ipB -notmatch '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.\d{1,3}\.\d{1,3}$') { throw 'Nieprawidłowy adres Tailscale B' }
+if (-not (Test-NetConnection -ComputerName $ipB -Port 1521 -InformationLevel Quiet)) { throw 'B nieosiągalny na TCP 1521: sprawdź krok 4 instrukcji B i zaporę' }
+Set-Content -LiteralPath .\host-b.txt -Value $ipB -Encoding ascii
+
+4. Zainstaluj zależności i skonfiguruj bazę/łącze
+Wróć do zwykłego PowerShella w folderze projektu:
+
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
+$b = (Get-Content -LiteralPath .\host-b.txt -Raw).Trim()
+.\.venv\Scripts\python.exe -m mpk init --host-b $b
+
+Wpisz cztery hasła w kolejności promptów: wspólne MPK_OWNER (A i B),
+MPK_LINK_READER, SYSTEM B, SYSTEM A. Hasła nie są wyświetlane. Zapisz je
+bezpiecznie poza repozytorium. Oczekiwany komunikat: „Utworzono schematy,
+widoki i działające łącze MPK_B”. Init nie usuwa tabel ani wolumenów.
+
+5. Zaimportuj dostępne rozkłady GTFS
+Wariant offline korzysta z archiwów dostarczonych w projekcie:
+
+.\.venv\Scripts\python.exe -m mpk import --host-b $b .\dane\Wroclaw_2025-11-24.zip .\dane\Wroclaw_2026-02-02.zip
+
+Importer zapisuje oba wydania jako kolejne migawki, najnowsze importowane
+jest aktywne. Import można ponowić po błędzie; używa kluczy głównych i nie
+tworzy duplikatów. Nie uruchamiaj równolegle kolejnego importu.
+Opcjonalnie pobierz najnowsze wydanie z oficjalnego katalogu miasta:
+
+.\.venv\Scripts\python.exe -m mpk download --out .\dane\gtfs_wroclaw.zip
+.\.venv\Scripts\python.exe -m mpk import --host-b $b .\dane\gtfs_wroclaw.zip
+
+6. Uruchom i skonfiguruj Oracle GoldenGate Free na A
+
+GoldenGate Free 23.3 obsługuje Oracle Database 23ai Free, ale wymaga konta
+Oracle.com, zaakceptowania licencji obrazu w Oracle Container Registry i
+pracy w obrębie limitu 20 GB na bazę. Zaakceptuj warunki obrazu w portalu
+Oracle, a następnie zaloguj Docker:
+
+docker login container-registry.oracle.com
+
+Ustaw hasło administratora konsoli tylko w bieżącym oknie PowerShell i
+uruchom dodatkowy kontener na A. Hasło nie trafia do plików projektu:
+
+$oggSecure = Read-Host 'Hasło konsoli GoldenGate (8-30 znaków, wielka/mała litera, cyfra i znak specjalny)' -AsSecureString
+$env:OGG_ADMIN_PWD = [System.Net.NetworkCredential]::new('', $oggSecure).Password
+docker compose -p mpk_od_zera_a -f .\compose.yaml -f .\compose.goldengate.yaml up -d goldengate
+docker compose -p mpk_od_zera_a -f .\compose.yaml -f .\compose.goldengate.yaml logs --tail 40 goldengate
+
+Gdy log poda gotowość, otwórz http://127.0.0.1:8080 i zaloguj się jako
+oggadmin. W kreatorze utwórz połączenia Oracle PDB `FREEPDB1` dla A i B; każde połączenie A oraz B dodaj raz jako Source i raz jako Target
+(host A wewnątrz Compose: `oracle`; host B: aktualny adres Tailscale B;
+port 1521). Dla obu baz użyj SYSTEM tylko w kreatorze. Wygenerowany skrypt
+analizy przygotowuje GoldenGate admin i wymaganą suplementację redo; na
+źródłowych bazach włącz ARCHIVELOG zgodnie ze skryptem kreatora. Jeśli
+wymagany jest restart bazy, użyj zwykłego restartu kontenera bez usuwania
+wolumenu. Nie kontynuuj pipeline, dopóki walidacja źródeł i celów nie
+zakończy się sukcesem.
+
+Utwórz dwa pipeline’y typu One-way Database Replication i uruchom oba:
+
+* `MPK_A_DO_B`: źródło MPK_OWNER na A, cel B; w Mapping ustaw schemat
+  docelowy `MPK_REPLICA_A`.
+* `MPK_B_DO_A`: źródło MPK_OWNER na B, cel A; w Mapping ustaw schemat
+  docelowy `MPK_REPLICA_B`.
+
+W obu mapuj wszystkie 11 tabel MPK_OWNER, włącz initial load, sprawdź
+mapowanie kolumn i uruchom pipeline. Schematy docelowe i puste tabele
+tworzy `mpk init`; nie mapuj nigdy na MPK_OWNER, bo ten schemat zawiera
+właścicielskie fragmenty. Poczekaj na zakończenie Initial Load i stan
+Running obu pipeline’ów. W kolejnych uruchomieniach nie twórz pipeline’ów
+od nowa — użyj istniejących pipeline’ów i trwałych wolumenów.
+
+6a. Zweryfikuj fragmentację, replikację i uruchom aplikację
+
+.\.venv\Scripts\python.exe -m mpk verify
+
+Wynik ma pokazać tę samą migawkę/SHA-256 na A i B, niepuste i rozłączne
+fragmenty routes/trips/stop_times, sumę równą liczbie z GTFS, identyczne
+kopie stops/service_days i przykład odjazdów z obu fragmentów. To weryfikuje
+fragmenty i zgodność słowników; nie jest to dowód replikacji GoldenGate.
+Sprawdź też w konsoli GoldenGate, że oba pipeline’y mają stan Running i
+malejący lag, a następnie wykonaj pełne porównanie właściciel/replika:
+
+.\.venv\Scripts\python.exe -m mpk verify-replication
+
+# Test INSERT i UPDATE (zmiana klucza) z A i B do obu luster; usuwa wyłącznie swój unikalny rekord próbny.
+.\.venv\Scripts\python.exe -m mpk replication-probe --host-b $b
+
+Oczekiwane dla każdej tabeli w kierunkach B->A i A->B: `missing=0, extra=0`.
+To porównanie wykrywa niezgodność, nie uruchamia replikacji. Pipeline’y
+przesyłają zmiany ciągle po ich commitach; lag jest asynchroniczny.
+Następnie uruchom aplikację:
+
+.\.venv\Scripts\python.exe -m mpk web
+
+Otwórz http://127.0.0.1:8501 na A. Zatrzymanie aplikacji: Ctrl+C.
+B musi pozostać dostępny dla zapytań rozproszonych.
+
+7. Test panelu i prawdziwe pomiary
+Przy działającym panelu otwórz drugie okno PowerShell:
+
+Set-Location -LiteralPath 'C:\MPK'
+.\.venv\Scripts\python.exe .\test_panel.py
+$b = (Get-Content -LiteralPath .\host-b.txt -Raw).Trim()
+.\.venv\Scripts\python.exe -m mpk experiment --host-b $b
+
+Pomiary wymagają prawdziwych, gotowych baz A i B; wynik trafia do nowego
+katalogu wyniki\<identyfikator>, razem z surowymi CSV, metodyką i XLSX.
+Nie wpisuj wcześniejszych wyników jako nowych pomiarów. Opcjonalny zapis
+aktualnych pozycji pojazdów na B:
+
+.\.venv\Scripts\python.exe -m mpk gps-save --host-b $b
+
+8. Kolejny start i bezpieczne zatrzymanie
+Najpierw uruchom Tailscale i Docker Desktop na obu komputerach, następnie
+na A uruchom Oracle i istniejący kontener GoldenGate z tym samym hasłem:
+
+Set-Location -LiteralPath 'C:\MPK'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start.ps1 -Rola A
+$oggSecure = Read-Host 'Hasło konsoli GoldenGate' -AsSecureString
+$env:OGG_ADMIN_PWD = [System.Net.NetworkCredential]::new('', $oggSecure).Password
+docker compose -p mpk_od_zera_a -f .\compose.yaml -f .\compose.goldengate.yaml up -d goldengate
+.\.venv\Scripts\python.exe -m mpk web
+
+Na B uruchom analogicznie start.ps1 z -Rola B. Zatrzymanie samych baz
+(zachowuje wolumeny i dane):
+
+docker compose -p mpk_od_zera_a -f .\compose.yaml -f .\compose.goldengate.yaml stop
+docker compose -p mpk_od_zera_b stop
+
+DIAGNOSTYKA / ZNACZENIE DANYCH
+- A: lokalny Oracle FREEPDB1, fragment 0 oraz kopia słowników; aplikacja i
+  inicjator zapytań. B: osobny lokalny Oracle FREEPDB1, fragment 1, kopia
+  słowników i archiwum pozycji GPS. A odczytuje B przez Oracle DB link MPK_B.
+- Fragmentacja: CRC32(UTF-8(route_id)) modulo 2; 0=A, 1=B. TRIPS dziedziczy
+  węzeł route_id, STOP_TIMES węzeł trip_id. Widoki MPK_ROUTES i
+  MPK_DEPARTURES składają fragmenty przez UNION ALL.
+- Import GTFS aktualizuje źródłowe fragmenty na A i B. Niezależnie od
+  importu GoldenGate Free utrzymuje dwie ciągłe strugi: `MPK_OWNER` A →
+  `MPK_REPLICA_A` B oraz `MPK_OWNER` B → `MPK_REPLICA_B` A, obejmujące
+  wszystkie 11 tabel z initial load i zmianami redo. Schematy docelowe są
+  osobne, mają klucze główne i nie są zapisywane przez aplikację. Initial
+  load importu nie jest sam w sobie replikacją.
+- Po utracie łączności wspólne zapytania aplikacji mogą zwrócić błąd; źródłowe
+  tabele właścicielskie pozostają na swoich węzłach. GoldenGate buforuje
+  transakcje w trwałych trails/checkpointach i po powrocie łącza dogania
+  replikę. Nie usuwaj wolumenów. Jeśli pipeline nie wznowi się sam, kliknij
+  Start w konsoli GoldenGate. Weryfikuj przez `python -m mpk verify-replication`
+  oraz status/lag obu pipeline’ów. Oczekiwane `missing=0, extra=0`.
+- SQL kontrolny w SQL Developerze połączonym jako MPK_OWNER na A (hasła
+  wpisuj lokalnie, nigdy do pliku):
+  SELECT node_no,sha256,source_name FROM mpk_nodes ORDER BY node_no;
+  SELECT node_no,COUNT(*) FROM mpk_routes GROUP BY node_no ORDER BY node_no;
+  SELECT (SELECT COUNT(*) FROM routes) A,
+         (SELECT COUNT(*) FROM mpk_owner.routes@mpk_b) B,
+         (SELECT COUNT(*) FROM routes a JOIN mpk_owner.routes@mpk_b b ON a.route_id=b.route_id) OVERLAP
+    FROM dual;
+  Oczekiwane: dwa różne niezerowe fragmenty (A+B równe GTFS), OVERLAP=0,
+  zgodny SHA. Fragmentację kontroluje `python -m mpk verify`; repliki
+  kontroluje `python -m mpk verify-replication`.
+- Jeśli B jest niedostępny, sprawdź Tailscale, `Test-NetConnection $b -Port
+  1521`, firewall B oraz `docker compose -p mpk_od_zera_b logs --tail 60 oracle`.
+- Wyniki historyczne w `wyniki/` są z poprzednich uruchomień opisanych w
+  metodyce; nie są pomiarem aktualnej konfiguracji.

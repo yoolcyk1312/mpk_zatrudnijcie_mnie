@@ -1,0 +1,776 @@
+﻿% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+%
+\documentclass[
+  12pt,
+  a4paper,
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{\setmainfont{Latin Modern Roman}}
+  \setmonofont[]{Latin Modern Mono}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>\textheight\textheight\else\Gin@nat@height\fi}
+\makeatother
+% Scale images if necessary, so that they will not overflow the page
+% margins by default, and it is still possible to overwrite the defaults
+% using explicit options in \includegraphics[width, height, ...]{}
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+% Set default figure placement to htbp
+\makeatletter
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{5}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\captionsetup{font=small}
+\renewcommand{\figurename}{Rys.}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rozproszone i obiektowe bazy danych}
+\fancyhead[R]{\small Politechnika Wrocławska}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\IfFileExists{polish.ldf}{\usepackage[polish]{babel}}{\usepackage{babel}\babelprovide[import,main]{polish}}
+\usepackage{tocloft}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\makeatletter
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\quad}
+\makeatother
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\linespread{1.12}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\setlength{\emergencystretch}{3em}
+\usepackage{fvextra}
+\fvset{fontsize=\footnotesize,breaklines=true,breakanywhere=true}
+\hypersetup{hidelinks,pdftitle={Rozproszona baza danych MPK Wrocław},pdfauthor={Julia Budziszewska i Stanisław Krupa}}
+\definecolor{pole}{HTML}{FFF0C2}
+\newcommand{\wpisz}[1]{\colorbox{pole}{\strut\textbf{#1}}}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.3cm}
+{\Large Politechnika Wrocławska\par}\smallskip {\large Wydział Informatyki i Telekomunikacji (W4N)\par}
+\vspace{.45cm}
+{\large Rozproszone i obiektowe bazy danych\par}
+\vfill
+{\Huge\bfseries Rozproszona baza danych\\[.2em] MPK Wrocław\par}
+\vspace{.7cm}
+{\Large Sprawozdanie z zadania projektowego\par}
+\vfill
+{\large Julia Budziszewska\\ Stanisław Krupa\par}
+\vspace{.45cm}
+{\normalsize Prowadzący: dr Jarosław Mierzwa\par}
+\vfill
+Wrocław, 2026
+\end{center}
+\end{titlepage}
+\renewcommand{\contentsname}{Spis treści}
+\tableofcontents
+\clearpage
+
+\section{Cel i zakres zadania}\label{cel-i-zakres-zadania}
+
+Celem projektu jest uruchomienie rozproszonej bazy rozkładów jazdy
+komunikacji miejskiej we Wrocławiu. System wykorzystuje publiczne dane
+GTFS udostępniane przez miasto. Pozwala pokazać, jak rozdzielić
+powiązane dane między dwa serwery, utrzymać ich wspólne dane
+referencyjne i pobrać rozkład odjazdów w jednym zapytaniu SQL. Zakres
+obejmuje planowane kursy. Model obsługuje linie o różnych typach GTFS, w
+tym tramwaje i autobusy.
+
+\section{Funkcje systemu}\label{funkcje-systemu}
+
+\begin{itemize}
+\tightlist
+\item
+  Import rozkładu z jednego archiwum GTFS i identyfikacja migawki
+  skrótem SHA-256.
+\item
+  Wyszukiwanie przystanku według nazwy lub identyfikatora, wybór dnia
+  obsługi i prezentacja zaplanowanych odjazdów wraz z linią, kierunkiem
+  i węzłem źródłowym.
+\item
+  Lista linii i wykres ich liczebności według typu transportu i węzła.
+\item
+  Weryfikacja liczności i rozłączności fragmentów oraz zgodności kopii.
+\item
+  Sygnalizowanie niedostępności zdalnego węzła i niespójności wersji
+  danych.
+\end{itemize}
+
+\section{Założenia i
+architektura}\label{zaux142oux17cenia-i-architektura}
+
+W projekcie węzeł oznacza jeden laptop z własną instancją Oracle
+Database Free. Na laptopie A działa panel WWW, w którym użytkownik
+wybiera przystanek lub wyszukuje połączenie. Laptop B przechowuje drugi
+fragment rozkładu oraz zapisane obserwacje GPS. Gdy potrzebne są dane
+z obu laptopów, baza na A pobiera odpowiednie rekordy z B i przekazuje
+panelowi wspólny wynik. Obie instancje działają w osobnych kontenerach
+z trwałymi wolumenami. Usługa \texttt{FREEPDB1} na B jest dostępna
+z A przez sieć Tailscale. A łączy się z B prywatnym łączem
+\texttt{MPK\_B} przez konto \texttt{MPK\_LINK\_READER}, które ma odczyt
+wybranych obiektów. Oba węzły mają schemat \texttt{MPK\_OWNER}. Przy
+takim samym silniku po obu stronach architektura jest homogeniczna.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Element
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Komputer A
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Komputer B
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Oracle Database Free & Osobna instancja & Osobna instancja \\
+Dane linii i kursów & Fragment 0 & Fragment 1 \\
+Przystanki i dni obsługi & Kopia pobrana przez DB Link & Kopia ładowana
+z GTFS \\
+Zapytania globalne & Widoki z danymi A i B & Lokalne widoki i tabele \\
+Aplikacja WWW & Panel i import & Dostęp do bazy przez Oracle Net \\
+\end{longtable}
+
+Fragmentacja jest pozioma i deterministyczna. Reszta z dzielenia CRC32
+identyfikatora linii przez dwa wskazuje węzeł. Kursy i odjazdy są
+kierowane do węzła linii, dzięki czemu najczęstsze złączenia można
+wykonać lokalnie. W obu fragmentach potrzebny jest pełny słownik
+przystanków oraz dni obsługi. Przy imporcie A pobiera ich kopię z B
+przez \texttt{INSERT\ …\ SELECT} z DB Link.
+
+\section{Implementacja bazy danych}\label{implementacja-bazy-danych}
+
+\subsection{Model danych}\label{model-danych}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\textwidth,height=\textheight]{model.pdf}
+\caption{Diagram klas UML tabel GTFS. Linia przerywana oznacza
+powiązanie logiczne.}
+\end{figure}
+
+\texttt{ROUTES} przechowuje linie, \texttt{TRIPS} kursy przypisane do
+linii, a \texttt{STOP\_TIMES} kolejne postoje kursu i planowane czasy
+odjazdów. \texttt{STOPS} przechowuje nazwy i współrzędne przystanków.
+\texttt{SERVICE\_DAYS} zawiera rozwinięte dni obsługi po zastosowaniu
+wyjątków z GTFS. Identyfikator usługi powtarza się dla wielu dni,
+dlatego powiązanie \texttt{TRIPS}--\texttt{SERVICE\_DAYS} realizowane
+jest w zapytaniu przez \texttt{service\_id}. Klucze obce zabezpieczają
+powiązania kurs--linia, postój--kurs i postój--przystanek.
+\texttt{FEED\_INFO} przechowuje metadane bieżącej migawki, a
+\texttt{EXPECTED\_COUNTS} liczebności źródłowe wykorzystywane przez
+narzędzie weryfikacji.
+
+\subsection{Import i spójność}\label{import-i-spuxf3jnoux15bux107}
+
+Importer odczytuje pliki CSV bezpośrednio z ZIP-a, nadaje rekordom
+fragment i zapisuje je partiami. Wczytuje kalendarz tygodniowy i wyjątki
+jednorazowe. Godziny GTFS są liczbą sekund od początku dnia obsługi.
+Przykładowe 24:15 oznacza odjazd po północy nadal przypisany do
+poprzedniego dnia obsługi.
+
+Każdy węzeł zatwierdza wymianę migawki w swojej transakcji. Najpierw
+zapisuje się B. Następnie A pobiera słowniki przez łącze i zapisuje
+własną część. W przypadku przerwania importu między zatwierdzeniami
+wersje mogą się różnić. Panel porównuje skróty w ramach transakcji tylko
+do odczytu oraz zgłasza błąd przy braku wspólnej migawki. Ponowny import
+tego samego ZIP-a odtwarza obie części. Aktualizacja jest wsadowa.
+Eksploatacyjnie import wykonuje się przy zatrzymanym panelu.
+
+Import migawki nie jest replikacją. Projekt przygotowuje odbiorcze schematy
+\texttt{MPK\_REPLICA\_A} na B i \texttt{MPK\_REPLICA\_B} na A oraz
+kontener Oracle GoldenGate Free. Na A należy utworzyć dwa pipeline'y
+\emph{One-way Database Replication}: \texttt{MPK\_OWNER} A do
+\texttt{MPK\_REPLICA\_A} na B oraz \texttt{MPK\_OWNER} B do
+\texttt{MPK\_REPLICA\_B} na A. Każdy pipeline replikuje 11 tabel z
+initial load, a następnie zatwierdzone inserty, aktualizacje i usunięcia
+przechwytywane z redo. Schematy lustrzane są oddzielone od schematów
+właścicielskich, więc replikacja nie nadpisuje fragmentów i nie tworzy
+pętli zwrotnych. GoldenGate Free wymaga Oracle Database 23ai Free, limitu
+20 GB na bazę i zaakceptowanej licencji obrazu. Stan pipeline'ów, opóźnienie
+i zgodność tabel weryfikuje się w konsoli oraz poleceniem
+\texttt{python -m mpk verify-replication}. Uruchomienie pipeline'ów i ich
+doganianie po awarii nie zostały zweryfikowane na dwóch hostach.
+\subsection{Zapytania rozproszone}\label{zapytania-rozproszone}
+
+Widok \texttt{LOCAL\_DEPARTURES} wykonuje złączenie rozkładu lokalnego w
+każdym węźle. \texttt{MPK\_DEPARTURES} scala część lokalną i część z B
+przez \texttt{UNION\ ALL}, dodając oznaczenie węzła przy każdym
+rekordzie. \texttt{MPK\_ROUTES} analogicznie scala linie. Filtrowanie
+według daty i przystanku odbywa się w SQL, a panel otrzymuje wynik
+uporządkowany według godziny. Indeks na przystanku i czasie odjazdu
+wspiera wyszukiwanie postojów. W dodatku zamieszczono skrypty tworzące
+model, łącze i widoki rozproszone; replikacja ciągła jest opisana osobno
+w sekcji architektury i pozostaje niezweryfikowana do wykonania kontroli.
+
+Przykładem zapytania użytecznego dla widoku Odjazdy jest wybór najwyżej
+50 planowanych odjazdów dla wskazanego przystanku i dnia obsługi. Widok
+\texttt{MPK\_DEPARTURES} scala lokalny fragment A z danymi B pobranymi
+przez \texttt{MPK\_B}; kolumna \texttt{NODE\_NO} pozwala rozpoznać
+źródło każdego rekordu. Pełny, wykonywalny skrypt z parametrami
+\texttt{:stop\_id} i \texttt{:service\_date} znajduje się w
+\texttt{sql/09\_przyklad\_globalny.sql}. Uruchamia się go jako
+\texttt{MPK\_OWNER} na A po imporcie i utworzeniu łącza. Poprawność należy
+potwierdzić wynikiem z odjazdami z obu węzłów dla przystanku i dnia, w
+których kursują linie przypisane do obu fragmentów; wynik tej kontroli
+pozostaje oczekujący na wykonanie na bazach.
+
+\section{Aplikacja dostępowa}\label{aplikacja-dostux119powa}
+
+Panel działa w przeglądarce na komputerze A. Widok Odjazdy pozwala
+wyszukać przystanek i wybrać dzień obsługi. Wynik pokazuje maksymalnie
+200 odjazdów, typ transportu oraz węzeł. Widok Linie zestawia linie z
+obu serwerów, grupuje je według typu i pokazuje ich rozkład na wykresie.
+Panel korzysta z puli maksymalnie sześciu połączeń z A.
+Indeks funkcyjny wspiera wyszukiwanie przystanku po znormalizowanej nazwie,
+a indeks kalendarza zaczynający się od daty obsługuje filtrowanie dnia.
+Przy budowie historii kursy są najpierw zliczane według linii i identyfikatora
+kalendarza, a dopiero potem łączone z dniami obsługi.
+Parametry filtrów są przekazywane do Oracle jako wartości wiązane.
+Podczas niedostępności B panel informuje o braku możliwości odczytania
+wspólnego rozkładu.
+
+Jeżeli kilka fizycznych przystanków ma tę samą nazwę, lista wyników
+udostępnia osobną pozycję dla każdego 	exttt{stop_id} i współrzędnych.
+Odjazdy można wtedy sprawdzić dla wybranej lokalizacji, zamiast łączyć
+kierunki w jedną pozycję.
+
+\section{Uruchamianie i testowanie}\label{uruchamianie-i-testowanie}
+
+Instrukcja w paczce prowadzi od uruchomienia obu instancji i sprawdzenia
+portu 1521 do konfiguracji schematów, importu GTFS, weryfikacji i
+otwarcia panelu. Na zajęciach należy uruchomić dwie instancje na
+osobnych fizycznych komputerach. Skrypt \texttt{sql/05\_pokaz.sql}
+zawiera przykłady do demonstracji w kliencie SQL. Program
+\texttt{python\ -m\ mpk\ verify} wykonuje próby T1--T4.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Próba
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Kryterium zaliczenia
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+T1. Identyfikacja węzłów & A i B zwracają różne oznaczenia i ten sam
+skrót SHA-256. \\
+T2. Fragmentacja & Dla linii, kursów i postojów część wspólna jest
+pusta, oba fragmenty zawierają dane, a ich suma odpowiada GTFS. \\
+T3. Kopie & Różnice przystanków i dni obsługi w obu kierunkach są
+puste. \\
+T4. Odjazdy & Jeden przystanek w danym dniu obsługi ma odjazdy z A i z
+B. \\
+T5. Brak dostępności B & Panel zgłasza błąd odczytu. Po przywróceniu B
+wynik znów jest dostępny. \\
+\end{longtable}
+
+Próba lokalna na dwóch schematach testowych potwierdziła podział
+rekordów, ponowny import, kopiowanie przystanków i dni obsługi, wyjątki
+kalendarza oraz odjazdy po północy. Próby T1--T5 dotyczą uruchomienia na
+Oracle.
+
+\subsection{Mapa, połączenia i sieć
+przesiadek}\label{mapa-poux142ux105czenia-i-sieux107-przesiadek}
+
+Mapa wykorzystuje współrzędne przystanków z Oracle. Wybór linii
+udostępnia kursy z obu kierunków i warianty tras. Geometria pochodzi z
+pliku shapes.txt, jeśli identyfikator kursu ma przypisany kształt, a
+skrót SHA-256 archiwum odpowiada bieżącej migawce Oracle. W pozostałych
+przypadkach panel wyświetla schemat łączący kolejne przystanki.
+Kliknięcie przystanku otwiera odjazdy. Kartografia uliczna korzysta z
+OpenStreetMap. Biblioteka Leaflet jest dołączona do aplikacji.
+
+Wyszukiwanie połączeń łączy dwa postoje tego samego kursu w tym samym
+dniu obsługi. Kolejność postojów rozstrzyga kierunek. Wynik podaje czas
+odjazdu na obu końcach odcinka. Granica północy nie rozdziela kursu
+GTFS. Analiza grupuje planowane odjazdy według godziny oraz wylicza
+średnie odstępy od poprzedniego kursu danej linii i kierunku na
+wskazanym przystanku. Ranking przystanków podaje liczbę odjazdów, linii
+oraz różnych bezpośrednich następców w grafie skierowanym. Są to miary
+oferty rozkładowej. Pomiar napełnienia pojazdów wymagałby odrębnego
+źródła danych pasażerskich.
+
+\subsection{Obserwacje pojazdów i
+eksperymenty}\label{obserwacje-pojazduxf3w-i-eksperymenty}
+
+Widok GPS pobiera miejskie obserwacje pozycji pojazdów. Odrzuca m.in.
+rekordy starsze niż 30 minut, niepoprawne współrzędne i pozycje spoza
+aglomeracji. Pobranie świeżej próbki poleceniem gps-save zapisuje ją na
+B w tabeli MPK\_VEHICLE\_POS z kluczem pojazd i czas UTC. Ponowny zapis
+tej samej obserwacji pomija duplikat. Archiwum panelu pobiera ostatnią
+zapisaną pozycję każdego pojazdu poprzez MPK\_B. Po wyborze numeru bocznego panel pobiera z B historię zapisanych obserwacji pojazdu. Mapa i tabela przedstawiają je chronologicznie, po 200 obserwacji na stronę. Odcinki na mapie łączą kolejne próbki. Dane pozycyjne nie
+zawierają potwierdzonego powiązania z konkretnym kursem GTFS, dlatego
+nie wyznaczano rzeczywistych opóźnień.
+
+Eksperyment porównuje odczyt replikowanej tabeli STOPS lokalnie na A i
+zdalnie z B przez MPK\_B. Obejmuje pobranie pierwszych 10, 100 i 1000
+rekordów oraz zliczenie całej tabeli. Dodatkowo zlicza większy fragment
+STOP\_TIMES na obu węzłach. Liczebności tych fragmentów są różne, dlatego
+ich czasy nie są bezpośrednim porównaniem A/B. Każdy wariant ma dwie
+rozgrzewki i dziesięć mierzonych prób; w porównaniu kopii kolejność A/B jest
+przeplatana. Czas obejmuje wykonanie SQL i pobranie wyniku przez klienta.
+wydajnosc\_surowe.csv zachowuje każdą próbę, a
+wydajnosc\_podsumowanie.csv podaje medianę, średnią, minimum, maksimum
+i odchylenie standardowe. Program tworzy też skoroszyt wyniki.xlsx z
+podsumowaniem, wykresem median, próbami surowymi, kontrolami i metodyką.
+metodyka.txt zapisuje czas uruchomienia, adres B i skrót migawki GTFS.
+Czwarty wzorzec mierzy widok MPK\_DEPARTURES,
+który scala odjazdy z A i B dla wspólnego przystanku i dnia; jego wynik
+jest sprawdzany względem jawnego scalenia obu widoków lokalnych. Zestaw
+obejmuje cztery wzorce pomiaru i nie jest pełną oceną skalowalności ani
+wszystkich zapytań aplikacji. plany.txt zapisuje plany zapytań, jeśli
+konto ma dostęp do PLAN\_TABLE i DBMS\_XPLAN. Pliki transakcje.csv i
+replikacja.csv są kontrolami poprawności, nie pomiarami szybkości.
+Próba transakcji
+wykorzystuje oddzielną tabelę MPK\_TX\_PROBE; po sprawdzeniu
+COMMIT/ROLLBACK wpisy są usuwane. Próby uruchamia się przy zatrzymanym
+imporcie.
+
+\subsection{Wcześniejsza weryfikacja rozkładu z 23 listopada 2026 r.}\label{wynik-weryfikacji-na-dwuxf3ch-laptopach}
+
+Podczas wcześniejszej weryfikacji projektu dla archiwum Wroclaw\_2026-11-23.zip terminal na komputerze A pokazał
+zgodne skróty migawki na obu węzłach i następujące liczebności:
+
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+Rekordy & Węzeł A & Węzeł B & GTFS & Część wspólna \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linie & 64 & 73 & 137 & 0 \\
+Kursy & 20 458 & 22 088 & 42 546 & 0 \\
+Postoje & 550 650 & 606 932 & 1 157 582 & 0 \\
+\end{longtable}
+
+Weryfikacja potwierdziła zgodność kopii przystanków i dni obsługi oraz
+wskazała przystanek 1000 dla dnia 25 listopada 2026. Odczytano dwie
+wersje historii, każdą po 1844 rekordy linia--dzień. Czasy zapytań,
+wynik próby transakcji oraz obserwacje z próby awarii wymagają
+oddzielnego pomiaru na stanowisku pokazowym.
+
+\section{Historia rozkładu i analiza
+zmian}\label{historia-rozkux142adu-i-analiza-zmian}
+
+Historia obejmuje dni obsługi zawarte w zaimportowanych archiwach.
+Do paczki dołączono wydania UM Wrocław obowiązujące od 24 listopada 2025 r.
+i od 2 lutego 2026 r. Osobna procedura umożliwia odtworzenie porównania
+z 16 i 23 listopada 2026 r. po pobraniu tych wydań.
+
+W każdym węźle tabela \texttt{ROUTE\_HISTORY} przechowuje liczbę kursów
+dla trójki (skrót archiwum, dzień obsługi, identyfikator linii).
+Złączenie kursów z obowiązującymi dniami po uwzględnieniu wyjątków
+kalendarza pozwala policzyć każdy kurs raz na dzień. Tabela
+\texttt{HISTORY\_VERSIONS} zapisuje zakończenie importu w tej samej
+transakcji. Powtórny import tej samej wersji nie zwiększa liczników.
+Widok \texttt{MPK\_HISTORY} udostępnia agregaty obu fragmentów wyłącznie
+dla wersji zarejestrowanych w A i B. Panel pozwala zestawić dwie wersje
+lub dwa dni tej samej wersji i posortować linie według wielkości zmiany.
+
+Porównanie opiera się na identyfikatorze route\_id. Brak kursów oznacza
+brak w wybranym dniu obsługi. Ustalenie przyczyny zmiany wymagałoby
+informacji organizatora transportu. Wartości dotyczą kursów
+zaplanowanych.
+
+Źródłem pozycji jest miejski serwis Open Data Wrocław (zbiór 14). Podkład mapy pochodzi z OpenStreetMap, a mapę wyświetla Leaflet. Próba kontrolna w poleceniu experiment jest wycofywaną transakcją pomiarową, a nie replikacją produkcyjną. Ciągły transfer zatwierdzonych zmian realizują dwa oddzielne pipeline'y GoldenGate do schematów lustrzanych; ich działanie wymaga skonfigurowania zgodnie z instrukcją A i pozostaje niezweryfikowane bez obu hostów.
+
+\clearpage
+\clearpage
+\section{Status testów i wyniki dostępne}
+\label{status-testow}
+
+Poniższe rozróżnienie jest istotne: obecność implementacji w repozytorium
+nie dowodzi działania dwóch serwerów, DB Link ani replikacji. W dniu
+przygotowania tej wersji nie udostępniono działającego środowiska Oracle A/B
+ani interpretera Python i silnika Docker w sesji roboczej. Z tego powodu nie
+wpisujemy nowych pomiarów ani nie uznajemy prób wymagających tych usług za
+wykonane. Polecenia powtarzalnej kontroli zebrano w pliku
+\texttt{uruchom\_testy.ps1}; wyniki dołączone po jego uruchomieniu powinny
+zastąpić oczekujące pozycje w tej sekcji.
+
+\begin{longtable}{p{.24\linewidth}p{.36\linewidth}p{.3\linewidth}}
+\toprule
+Zakres & Implementacja i kontrola & Wynik w tej wersji \\
+\midrule
+\endhead
+Dwa węzły Oracle & \texttt{compose.yaml}, \texttt{start.ps1};
+\texttt{mpk init --host-b <adres-B>} & Niezweryfikowane w środowisku A/B. \\
+Fragmentacja & \texttt{mpk/feed.py}, \texttt{mpk/oracle.py};
+\texttt{python -m mpk verify} & Reguła i kontrole są zaimplementowane;
+nowy test runtime oczekuje na bazy. \\
+Zapytanie globalne & \texttt{sql/03\_widoki.sql}, widok
+\texttt{MPK\_DEPARTURES}; demonstracja w
+\texttt{sql/09\_przyklad\_globalny.sql} & SQL przygotowany; wynik z A/B
+oczekuje na uruchomienie. \\
+CDC GoldenGate & \texttt{compose.goldengate.yaml}, odbiorcze schematy,
+\texttt{verify-replication} i \texttt{replication-probe} & Wymaga ręcznej
+konfiguracji dwóch pipeline'ów; brak nowego potwierdzenia. \\
+Panel i historia & \texttt{mpk/web.py}, \texttt{mpk/history.py};
+\texttt{python test\_panel.py} & Test wymaga uruchomionego panelu oraz baz;
+nie wykonano w tej sesji. \\
+Pomiary & \texttt{mpk/experiments.py};
+\texttt{python -m mpk experiment --host-b <adres-B>} & Brak nowych wyników.
+Nie należy traktować archiwalnych pomiarów pilotażowych jako bieżących. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Dane wejściowe i historia}
+
+W repozytorium znajdują się dwa rzeczywiste pliki GTFS Wrocławia:
+\texttt{Wroclaw\_2025-11-24.zip} oraz
+\texttt{Wroclaw\_2026-02-02.zip}. Import tworzy historię wersji na podstawie
+SHA-256 archiwum, a panel udostępnia porównanie agregatów kursów dla linii i
+dni obsługi. Ponowny import i widok historii należy potwierdzić na bazach;
+nie dopisujemy niezaobserwowanych zmian między wydaniami. Źródłem wejściowym
+jest OpenData Wrocław, zbiór rozkładów GTFS wskazany w sekcji źródeł.
+
+\subsection{Zakres pomiarów}
+
+Program \texttt{experiment} zapisuje surowe czasy w milisekundach, liczby
+wierszy, warunki i podsumowania do osobnego katalogu w \texttt{wyniki/}.
+Obejmuje odczyt 10, 100 i 1000 wierszy wspólnej kopii \texttt{STOPS},
+pełne zliczenie \texttt{STOPS}, pełne zliczenie fragmentów
+\texttt{STOP\_TIMES} (zakres tych fragmentów jest różny) oraz do 200
+odjazdów z globalnego widoku \texttt{MPK\_DEPARTURES}. Każdy wariant ma
+dwie rozgrzewki i dziesięć mierzonych powtórzeń, więc spełnia minimum trzech
+powtórzeń, gdy zostanie rzeczywiście uruchomiony. Bez plików wynikowych z
+konkretnej sesji nie podajemy wartości czasu ani wniosków liczbowych.
+
+\subsection{Wymagania formalne i zakres obiektowy}
+
+Kryteria prowadzącego rozdzielają ocenę zadania rozproszonego i obiektowego;
+heterogeniczność jest premią, a nie warunkiem. Projekt jest homogeniczny
+(Oracle na obu węzłach). Część rozproszoną realizują dwa niezależne węzły,
+horyzontalne fragmenty, Oracle Database Link i przygotowany mechanizm CDC
+GoldenGate wymagający konfiguracji pipeline'ów. Część obiektowo-relacyjna
+jest ograniczona do Oracle SQL object type i widoku obiektowego
+\texttt{MPK\_STOP\_OBJECTS}; nie jest to baza czysto obiektowa.
+Sprawozdanie opisuje stronę tytułową, cel, funkcje, architekturę, bazę,
+panel, podsumowanie i literaturę. Pełne skrypty oraz procedury znajdują się
+w katalogach \texttt{sql/}, \texttt{mpk/} i w instrukcjach instalacji.
+Ocena prezentacji na dwóch fizycznych komputerach wymaga demonstracji na
+miejscu i nie może być potwierdzona analizą repozytorium.
+\section{Podsumowanie}\label{podsumowanie}
+
+Projekt rozdziela poziomą fragmentację rozkładu od replikacji zmian:
+właścicielskie fragmenty pozostają na A i B, a dwa pipeline'y GoldenGate
+prowadzą do oddzielnych schematów lustrzanych. Widoki Oracle Database Link
+składają fragmenty dla zapytań aplikacji. Mechanizm wymaga uruchomienia
+pipeline'ów opisanych w instrukcji A; dopóki kontrola
+\texttt{verify-replication} nie wykazuje zerowych różnic w obu kierunkach,
+replikacja nie jest potwierdzona.
+\section{Źródła}\label{ux17aruxf3dux142a}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  OpenData Wrocław.
+  \href{https://open-data.cui.wroclaw.pl/hdb/ft/6/}{Rozkład jazdy
+  transportu publicznego}.
+\item
+  GTFS.
+  \href{https://gtfs.org/documentation/schedule/reference/}{Schedule
+  Reference}.
+\item
+  Oracle.
+  \href{https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-DATABASE-LINK.html}{CREATE
+  DATABASE LINK}.
+\item
+  Oracle.
+  \href{https://github.com/oracle/docker-images/tree/main/OracleDatabase/SingleInstance}{Oracle
+  Database Single Instance Container Images}.
+\item
+  Jarosław Mierzwa. \emph{Warunki zaliczenia przedmiotu}, 8 października
+  2026 r.
+\item
+  Jarosław Mierzwa. \emph{Konspekt projektu: Rozproszony system bazodanowy
+  MPK Wrocław}, Julia Budziszewska i Stanisław Krupa.
+\item
+  Jarosław Mierzwa. \emph{Warunki oceny projektu ROBD}, 2026 r.,
+  strony 1--2, części A--C. Kryteria przepisano z dostarczonego
+  zestawienia \texttt{wymagania\_robd\_mpk.txt}; oryginalny PDF
+  wykorzystano jako materiał referencyjny, lecz nie uzyskano niezależnego
+  odczytu jego stron w tej sesji.
+\end{enumerate}
+
+\clearpage
+
+\section{Dodatek. Skrypty SQL}\label{dodatek.-skrypty-sql}
+
+\subsection{\texorpdfstring{\texttt{01\_model.sql}}{01\_model.sql}}\label{model.sql}
+
+\begin{Verbatim}[breaklines=true,fontsize=\footnotesize]
+CREATE TABLE feed_info (
+    snapshot_id NUMBER PRIMARY KEY CHECK (snapshot_id = 1),
+    sha256 CHAR(64) NOT NULL,
+    node_no NUMBER NOT NULL CHECK (node_no IN (0, 1)),
+    source_name VARCHAR2(512 CHAR) NOT NULL
+);
+CREATE TABLE stops (
+    stop_id VARCHAR2(128 CHAR) PRIMARY KEY,
+    stop_name VARCHAR2(256 CHAR) NOT NULL,
+    stop_lat NUMBER,
+    stop_lon NUMBER
+);
+CREATE TABLE service_days (
+    service_id VARCHAR2(128 CHAR) NOT NULL,
+    service_date DATE NOT NULL,
+    PRIMARY KEY (service_id, service_date)
+);
+CREATE TABLE routes (
+    route_id VARCHAR2(128 CHAR) PRIMARY KEY,
+    route_short_name VARCHAR2(128 CHAR),
+    route_long_name VARCHAR2(256 CHAR),
+    route_type NUMBER NOT NULL
+);
+CREATE TABLE trips (
+    trip_id VARCHAR2(128 CHAR) PRIMARY KEY,
+    route_id VARCHAR2(128 CHAR) NOT NULL REFERENCES routes(route_id),
+    service_id VARCHAR2(128 CHAR) NOT NULL,
+    trip_headsign VARCHAR2(256 CHAR)
+);
+CREATE TABLE stop_times (
+    trip_id VARCHAR2(128 CHAR) REFERENCES trips(trip_id),
+    stop_sequence NUMBER,
+    stop_id VARCHAR2(128 CHAR) NOT NULL REFERENCES stops(stop_id),
+    departure_seconds NUMBER CHECK (departure_seconds >= 0),
+    PRIMARY KEY (trip_id, stop_sequence)
+);
+CREATE INDEX trips_route_ix ON trips(route_id);
+CREATE INDEX stop_times_stop_ix ON stop_times(stop_id, departure_seconds);
+CREATE TABLE expected_counts (
+    table_name VARCHAR2(30 CHAR) PRIMARY KEY,
+    total_rows NUMBER NOT NULL CHECK (total_rows > 0)
+);
+
+CREATE TABLE route_history (
+    sha256 CHAR(64) NOT NULL,
+    source_name VARCHAR2(512 CHAR) NOT NULL,
+    service_day DATE NOT NULL,
+    route_id VARCHAR2(128 CHAR) NOT NULL,
+    line_name VARCHAR2(128 CHAR) NOT NULL,
+    trip_count NUMBER NOT NULL CHECK (trip_count > 0),
+    PRIMARY KEY (sha256, service_day, route_id)
+);
+CREATE TABLE history_versions (
+    sha256 CHAR(64) PRIMARY KEY
+);
+CREATE INDEX stops_name_ix ON stops(LOWER(TRIM(stop_name)));
+CREATE INDEX service_days_date_ix ON service_days(service_date, service_id);
+\end{Verbatim}
+
+\subsection{\texorpdfstring{\texttt{02\_lacze.sql}}{02\_lacze.sql}}\label{lacze.sql}
+
+\begin{Verbatim}[breaklines=true,fontsize=\footnotesize]
+-- Wzorzec wykonywany przez narzędzie instalacji po uzupełnieniu odbiorcy.
+CREATE DATABASE LINK mpk_b CONNECT TO mpk_link_reader
+IDENTIFIED BY "{reader_password}" USING '{descriptor}';
+\end{Verbatim}
+
+\subsection{\texorpdfstring{\texttt{02\_odjazdy\_lokalne.sql}}{02\_odjazdy\_lokalne.sql}}\label{odjazdy_lokalne.sql}
+
+\begin{Verbatim}[breaklines=true,fontsize=\footnotesize]
+CREATE OR REPLACE VIEW local_departures AS
+SELECT st.stop_id, d.service_date, st.departure_seconds, t.trip_id,
+       st.stop_sequence, r.route_id, r.route_short_name, r.route_type, t.trip_headsign
+FROM stop_times st
+JOIN trips t ON t.trip_id = st.trip_id
+JOIN routes r ON r.route_id = t.route_id
+JOIN service_days d ON d.service_id = t.service_id
+WHERE st.departure_seconds IS NOT NULL;
+\end{Verbatim}
+
+\subsection{\texorpdfstring{\texttt{03\_widoki.sql}}{03\_widoki.sql}}\label{widoki.sql}
+
+\begin{Verbatim}[breaklines=true,fontsize=\footnotesize]
+CREATE OR REPLACE VIEW mpk_nodes AS
+SELECT node_no, sha256, source_name FROM feed_info
+UNION ALL
+SELECT node_no, sha256, source_name FROM mpk_owner.feed_info@mpk_b;
+
+CREATE OR REPLACE VIEW mpk_routes AS
+SELECT 0 AS node_no, route_id, route_short_name, route_long_name, route_type
+FROM routes
+UNION ALL
+SELECT 1, route_id, route_short_name, route_long_name, route_type
+FROM mpk_owner.routes@mpk_b;
+
+CREATE OR REPLACE VIEW mpk_departures AS
+SELECT 0 AS node_no, stop_id, service_date, departure_seconds, trip_id,
+       stop_sequence, route_id, route_short_name, route_type, trip_headsign
+FROM local_departures
+UNION ALL
+SELECT 1, stop_id, service_date, departure_seconds, trip_id,
+       stop_sequence, route_id, route_short_name, route_type, trip_headsign
+FROM mpk_owner.local_departures@mpk_b;
+
+CREATE OR REPLACE VIEW mpk_history AS
+SELECT h.sha256, h.source_name, h.service_day, h.route_id, h.line_name, h.trip_count
+FROM route_history h
+WHERE EXISTS (SELECT 1 FROM mpk_owner.history_versions@mpk_b b WHERE b.sha256=h.sha256)
+UNION ALL
+SELECT h.sha256, h.source_name, h.service_day, h.route_id, h.line_name, h.trip_count
+FROM mpk_owner.route_history@mpk_b h
+WHERE EXISTS (SELECT 1 FROM history_versions a WHERE a.sha256=h.sha256);
+\end{Verbatim}
+
+\subsection{\texorpdfstring{\texttt{04\_replikacja.sql}}{04\_replikacja.sql}}\label{replikacja.sql}
+
+\begin{Verbatim}[breaklines=true,fontsize=\footnotesize]
+INSERT INTO stops (stop_id, stop_name, stop_lat, stop_lon)
+SELECT stop_id, stop_name, stop_lat, stop_lon FROM mpk_owner.stops@mpk_b;
+
+INSERT INTO service_days (service_id, service_date)
+SELECT service_id, service_date FROM mpk_owner.service_days@mpk_b;
+\end{Verbatim}
+
+\subsection{\texorpdfstring{\texttt{05\_pokaz.sql}}{05\_pokaz.sql}}\label{pokaz.sql}
+
+\begin{Verbatim}[breaklines=true,fontsize=\footnotesize]
+SELECT node_no, sha256, source_name FROM mpk_nodes ORDER BY node_no;
+
+SELECT node_no, route_type, COUNT(*) AS line_count
+FROM mpk_routes GROUP BY node_no, route_type ORDER BY node_no, route_type;
+
+SELECT COUNT(*) AS common_routes
+FROM routes a JOIN mpk_owner.routes@mpk_b b ON a.route_id = b.route_id;
+
+-- Podaj identyfikator znaleziony w aplikacji i dzień obsługi GTFS.
+SELECT node_no, route_short_name, trip_headsign, departure_seconds
+FROM mpk_departures
+WHERE stop_id = :stop_id AND service_date = :service_date
+ORDER BY departure_seconds, trip_id, stop_sequence
+FETCH FIRST 50 ROWS ONLY;
+\end{Verbatim}
+
+\subsection{\texorpdfstring{\texttt{06\_historia.sql}}{06\_historia.sql}}\label{historia.sql}
+
+\begin{Verbatim}[breaklines=true,fontsize=\footnotesize]
+INSERT INTO route_history (sha256, source_name, service_day, route_id, line_name, trip_count)
+SELECT f.sha256, f.source_name, d.service_date, r.route_id,
+       COALESCE(r.route_short_name, r.route_id), SUM(c.trip_count)
+FROM (SELECT route_id, service_id, COUNT(*) AS trip_count
+      FROM trips GROUP BY route_id, service_id) c
+JOIN routes r ON r.route_id = c.route_id
+JOIN service_days d ON d.service_id = c.service_id
+CROSS JOIN feed_info f
+GROUP BY f.sha256, f.source_name, d.service_date, r.route_id,
+         COALESCE(r.route_short_name, r.route_id);
+\end{Verbatim}
+\end{document}

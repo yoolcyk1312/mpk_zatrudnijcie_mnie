@@ -1,0 +1,5 @@
+﻿Operacja;Węzeł;Oczekiwane;Zmierzono
+ROLLBACK;A;0;0
+ROLLBACK;B;0;0
+COMMIT;A;1;1
+COMMIT;B;1;1

@@ -1,0 +1,22 @@
+# MPK Wrocław — wskazówki dla osób rozwijających projekt
+
+## Struktura projektu i uruchamianie
+
+- Polecenia wykonuj z katalogu głównego projektu MPK. Obsługiwane środowisko to Windows PowerShell, Python 3.12, Docker Desktop z kontenerami Linux oraz Tailscale łączący dwa komputery. Zależności Pythona instaluj poleceniem `python -m pip install -r requirements.txt` w środowisku projektu.
+- Interfejs CLI uruchamia się poleceniem `python -m mpk`; podpolecenia są zdefiniowane w [mpk/__main__.py](mpk/__main__.py). Wdrożenie i odtwarzanie opisano w [instrukcja_komputer_A.txt](instrukcja_komputer_A.txt) oraz [instrukcja_komputer_B.txt](instrukcja_komputer_B.txt). Skrypt [start.ps1](start.ps1) uruchamia Oracle dla wskazanej roli, a [compose.goldengate.yaml](compose.goldengate.yaml) jest nakładką GoldenGate dla A.
+- [mpk/gtfs.py](mpk/gtfs.py) waliduje i odczytuje archiwa GTFS, [mpk/feed.py](mpk/feed.py) przygotowuje rekordy i przypisuje fragmenty, a [mpk/oracle.py](mpk/oracle.py) konfiguruje schematy, importuje migawki i weryfikuje klaster. [mpk/source.py](mpk/source.py) pobiera dane miasta, a [mpk/gps.py](mpk/gps.py) i [mpk/vehicles.py](mpk/vehicles.py) przetwarzają pozycje GPS.
+- [mpk/web.py](mpk/web.py) udostępnia lokalny panel przez standardowy serwer HTTP Pythona; projekt nie wymaga osobnego procesu budowania frontendu. Logika stron znajduje się też w [mpk/explore.py](mpk/explore.py), [mpk/history.py](mpk/history.py) i [mpk/vehicles.py], a kod mapy w [mpk/assets/map.js](mpk/assets/map.js). Zachowuj polskie teksty interfejsu i kodowanie UTF-8. Dla danych dynamicznych stosuj istniejące escapowanie HTML i parametry wiązane Oracle.
+
+## Niezmienniki danych i baz
+
+- A uruchamia aplikację i jest właścicielem fragmentu 0; B jest właścicielem fragmentu 1 i przechowuje historię GPS. Przydział fragmentów musi być deterministyczny: `CRC32(UTF-8(route_id)) % 2`. Kursy i czasy przystanków dziedziczą przypisanie trasy; przystanki i dni obsługi są ładowane na obu węzłach.
+- A odczytuje B przez łącze Oracle `MPK_B`; widoki rozproszone łączą autorytatywne fragmenty za pomocą `UNION ALL`. Import zatwierdza dane na B przed A i przed załadowaniem A sprawdza przez łącze sumę SHA-256 migawki B. Zachowuj możliwość ponawiania operacji, używaj tego samego archiwum na obu węzłach i nie uruchamiaj równoległych importów. Godziny GTFS mogą przekraczać 24:00 — przechowuj je jako sekundy od początku dnia obsługi, bez zawijania po północy.
+- Replikacja GoldenGate jest niezależna od łącza DB Link i importu GTFS. Odbija `MPK_OWNER` z A do `MPK_REPLICA_A` na B oraz `MPK_OWNER` z B do `MPK_REPLICA_B` na A. Aplikacja zapisuje do tabel właścicielskich, a nie do replik. Zmiany schematu replikowanego sprawdzaj łącznie w [sql/01_model.sql](sql/01_model.sql), [sql/08_replica_schema.sql](sql/08_replica_schema.sql), zestawie tabel weryfikacyjnych i mapowaniach GoldenGate. Konfiguracja pomija istniejące tabele, więc zmiana skryptu tworzącego nie migruje już zainstalowanych baz.
+- Nie umieszczaj haseł ani konfiguracji zależnej od hosta w kodzie lub wynikach poleceń; szablon znajduje się w [.env.example](.env.example). Zachowuj istniejące wolumeny Oracle i odpowiadające im lokalne konfiguracje. Do zwykłego zatrzymania wdrożenia używaj `docker compose stop`, a nie usuwania kontenerów i wolumenów.
+
+## Weryfikacja
+
+- Kontrole niewymagające baz rozpocznij od `python -m mpk --help`. Do sprawdzania parsera używaj archiwów ZIP z katalogu [dane/](dane/); nie pobieraj bieżących danych miasta ani nie importuj ich do Oracle bez wyraźnej potrzeby.
+- Po skonfigurowaniu i zapełnieniu obu baz uruchom na A `python -m mpk verify`, aby sprawdzić fragmentację, wspólną migawkę i zgodność słowników. To polecenie nie weryfikuje GoldenGate. Gdy oba pipeline'y działają i nadrobiły zaległości, użyj `python -m mpk verify-replication` do porównania tabel właścicielskich i replik; `python -m mpk replication-probe --host-b <host-B>` zapisuje, a następnie usuwa techniczny rekord próbny.
+- Przy zmianach panelu uruchom na A `python -m mpk web`, a w drugim terminalu `python test_panel.py`. To kontrola działającego panelu pod `127.0.0.1:8501` po imporcie danych, a nie test jednostkowy. Dostępność świeżych danych GPS sprawdza się osobno.
+- Polecenie `python -m mpk experiment --host-b <host-B>` wymaga działających baz A i B i zapisuje nowy przebieg w [wyniki/](wyniki/). Istniejące pliki wynikowe traktuj jako archiwalne, a nie jako rezultaty bieżącego uruchomienia.

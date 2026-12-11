@@ -1,0 +1,59 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Historia rozkładu · MPK Wrocław</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#213640;background:#f6f7f7}header{background:#004867;color:white;padding:2rem max(5%,calc((100% - 1000px)/2))}h1{line-height:1.1;margin:.4rem 0}main{max-width:1040px;margin:auto;padding:24px}fieldset{border:1px solid #b4c9d0;border-radius:6px;padding:12px;min-width:0}legend{font-weight:700}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}label{display:block}select,input{width:100%;font:inherit;padding:.45rem;margin:.25rem 0 .7rem;border:1px solid #829ba5;border-radius:4px;background:white}table{width:100%;background:white;border-collapse:collapse}td,th{text-align:right;padding:.45rem;border-bottom:1px solid #dce4e6}td:first-child,th:first-child{text-align:left}thead{background:#deebef}.up{color:#096145}.down{color:#92412d}#tot{font-size:1.2rem;font-weight:650}small{color:#536670}a{color:inherit}
+header nav{display:flex;flex-wrap:wrap;gap:1rem}header nav a{color:white}header nav a[aria-current]{font-weight:bold}</style>
+<header><div>MPK Wrocław · GTFS</div><h1>Historia rozkładu jazdy</h1></header>
+<main><p>Porównaj liczbę zaplanowanych kursów na każdej linii w dwóch dniach obsługi. Wybierz ten sam dzień tygodnia, aby ograniczyć wpływ różnic między rozkładem roboczym i weekendowym.</p>
+<div class="pair"><fieldset><legend>Okres bazowy</legend><label>Wersja rozkładu<select id="va"></select></label><label>Dzień obsługi<select id="da"></select></label></fieldset>
+<fieldset><legend>Okres porównawczy</legend><label>Wersja rozkładu<select id="vb"></select></label><label>Dzień obsługi<select id="db"></select></label></fieldset></div>
+<p id="tot" aria-live="polite"></p><label>Filtruj linie<input id="query" type="search" placeholder="Numer lub nazwa linii"></label>
+<table><thead><tr><th>Linia</th><th>Bazowy</th><th>Porównawczy</th><th>Zmiana</th><th>%</th></tr></thead><tbody></tbody></table>
+<p><small>Linie są dopasowywane według route_id. Zero oznacza brak kursów danej linii w wybranym dniu. Procent liczony jest względem okresu bazowego. Dane dotyczą rozkładu planowanego.</small></p></main>
+<script>
+const records=/*DATA*/[];
+const versions=new Map();
+for(const [hash,name,date,id,line,n] of records){
+ if(!versions.has(hash)) versions.set(hash,{name,days:new Map()});
+ const days=versions.get(hash).days;
+ if(!days.has(date)) days.set(date,new Map());
+ days.get(date).set(id,{line,n});
+}
+const el=id=>document.getElementById(id);
+const hashes=[...versions.keys()].sort((a,b)=>[...versions.get(a).days.keys()].sort()[0].localeCompare([...versions.get(b).days.keys()].sort()[0]) || a.localeCompare(b));
+function dates(side){
+ const sel=el('d'+side);sel.replaceChildren();
+ const days=[...versions.get(el('v'+side).value).days.keys()].sort();
+ for(const d of days) sel.add(new Option(d+' · '+new Date(d+'T12:00:00Z').toLocaleDateString('pl',{weekday:'long',timeZone:'UTC'}),d));
+ if(side==='b' && days.length){
+  const base=new Date(el('da').value+'T12:00:00Z');
+  if(!Number.isNaN(base.getTime())){base.setUTCDate(base.getUTCDate()+7);const target=base.toISOString().slice(0,10);if(days.includes(target))sel.value=target;}
+ }
+}
+function render(){
+ const day=side=>versions.get(el('v'+side).value).days.get(el('d'+side).value);
+ const a=day('a'),b=day('b');
+ const rows=[...new Set([...a.keys(),...b.keys()])].map(id=>{
+  const first=a.get(id),last=b.get(id),x=first?.n||0,y=last?.n||0;
+  return {id,line:last?.line||first.line,x,y,d:y-x};
+ }).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)||a.line.localeCompare(b.line,'pl',{numeric:true}));
+ const sum=key=>rows.reduce((total,r)=>total+r[key],0);
+ const signed=n=>n>0?'+'+n:String(n);
+ el('tot').textContent='Kursy ogółem: '+sum('x')+' → '+sum('y')+' ('+signed(sum('d'))+'). Zmiana na '+rows.filter(r=>r.d!==0).length+' liniach.';
+ const body=document.querySelector('tbody');body.replaceChildren();
+ for(const r of rows.filter(r=>r.line.toLowerCase().includes(el('query').value.trim().toLowerCase()))){
+  const tr=body.insertRow();
+  for(const v of [r.line,r.x,r.y,signed(r.d),r.x?(100*r.d/r.x).toLocaleString('pl',{maximumFractionDigits:1})+'%':'—'])tr.insertCell().textContent=v;
+  tr.cells[0].title=r.id;tr.cells[3].className=r.d>0?'up':'down';
+ }
+}
+if(hashes.length){
+ for(const side of ['a','b']){
+  const v=el('v'+side);
+  for(const h of hashes)v.add(new Option(versions.get(h).name+' · '+h.slice(0,8),h));
+  v.value=side==='a'?hashes[0]:hashes[hashes.length-1];dates(side);
+  v.onchange=()=>{dates(side);render()};el('d'+side).onchange=render;
+ }
+ el('query').oninput=render;render();
+}else el('tot').textContent='Historia pojawi się po imporcie archiwum GTFS.';
+</script></html>

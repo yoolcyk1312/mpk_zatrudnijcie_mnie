@@ -1,0 +1,30 @@
+A
+Plan hash value: 3601572423
+
+-----------------------------------------
+| Id  | Operation               | Name  |
+-----------------------------------------
+|   0 | SELECT STATEMENT        |       |
+|   1 |  COUNT STOPKEY          |       |
+|   2 |   VIEW                  |       |
+|   3 |    SORT ORDER BY STOPKEY|       |
+|   4 |     TABLE ACCESS FULL   | STOPS |
+-----------------------------------------
+B
+Plan hash value: 1788691278
+
+-------------------------------------------------
+| Id  | Operation        | Name | Inst   |IN-OUT|
+-------------------------------------------------
+|   0 | SELECT STATEMENT |      |        |      |
+|   1 |  REMOTE          |      |  MPK_B | R->S |
+-------------------------------------------------
+
+Remote SQL Information (identified by operation id):
+----------------------------------------------------
+
+   1 - EXPLAIN PLAN SET STATEMENT_ID='M8d49c3049dbf46bbb720' INTO
+       PLAN_TABLE@! FOR SELECT "A1"."STOP_ID","A1"."STOP_NAME" FROM  (SELECT
+       "A2"."STOP_ID" "STOP_ID","A2"."STOP_NAME" "STOP_NAME" FROM
+       "MPK_OWNER"."STOPS" "A2" ORDER BY "A2"."STOP_ID") "A1" WHERE
+       ROWNUM<=100 (accessing 'MPK_B' )

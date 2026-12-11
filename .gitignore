@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.venv/
+.vscode/
+__pycache__/
+*.py[cod]
+host-b.txt
+*.log
+.panel_server_tmp.*
+/wyniki/testy_*/
+/MPK_Wroclaw_paczka_do_przegladu.zip
